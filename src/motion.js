@@ -19,26 +19,13 @@ export function followSelection(group) {
     if (!active || !group.offsetWidth) return;
     group.style.setProperty('--left',active.offsetLeft+'px');
     group.style.setProperty('--width',active.offsetWidth+'px');
+    group.style.setProperty('--top',active.offsetTop+'px');
+    group.style.setProperty('--height',active.offsetHeight+'px');
   }
   new ResizeObserver(position).observe(group);
   new MutationObserver(position).observe(group,{attributes:true,subtree:true,attributeFilter:['aria-pressed']});
   document.fonts.ready.then(position);
   position();
-}
-
-export function trend(series,label) {
-  const min = Math.min(...series);
-  const spread = Math.max(...series)-min || 1;
-  const points = series.map((value,i)=>{
-    const x = 1+92*i/(series.length-1);
-    const y = 22-(value-min)*19/spread;
-    return x.toFixed(1)+','+y.toFixed(1);
-  }).join(' ');
-  return `<svg class="trend" viewBox="0 0 94 26" role="img" aria-label="${label}">
-    <title>${label}</title>
-    <polygon points="1,26 ${points} 93,26" fill="currentColor" opacity=".14"/>
-    <polyline points="${points}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
-  </svg>`;
 }
 
 const counters = new WeakMap();
@@ -48,7 +35,6 @@ export function updateNumber(node,value) {
   if (previous===value) return;
   cancelAnimationFrame(counters.get(node));
   node.dataset.value = String(value);
-  node.toggleAttribute('data-wide',fmt(value).length>5);
   node.textContent = fmt(value);
   if (!Number.isFinite(previous) || reduced.matches || !node.closest('#metrics')) return;
   const start = performance.now();

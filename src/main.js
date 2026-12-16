@@ -1,11 +1,11 @@
-import {setLighting,selectPanorama,followSelection,trend,updateNumber,trackGrid} from './motion.js';
-import {createIcons, CalendarDays, Users, History, MapPin, ChevronDown, ChevronLeft, ChevronRight,
-  ArrowRightLeft, Download, Search, CheckCheck, X, ArrowRight, Clock3, CalendarCheck, MoveRight, LoaderCircle, Check} from 'lucide';
+import {setLighting,selectPanorama,followSelection,updateNumber,trackGrid} from './motion.js';
+import {createIcons, CalendarDays, Users, History, Building2, ChevronDown, ChevronLeft, ChevronRight,
+  ArrowRightLeft, Download, Search, CheckCheck, X, ArrowRight, Clock3, CalendarCheck, MoveRight, LoaderCircle, Check, ChevronsUp} from 'lucide';
 import {sites,roles,fields,staff,codes,monthName,daysOf,formatDate,fmt,pad,transfers,roleAt,sameRole,mark,parseMark,totals,write,key} from './model.js';
 
 const $=id=>document.getElementById(id);
-const icons={CalendarDays,Users,History,MapPin,ChevronDown,ChevronLeft,ChevronRight,ArrowRightLeft,
-  Download,Search,CheckCheck,X,ArrowRight,Clock3,CalendarCheck,MoveRight,LoaderCircle,Check};
+const icons={CalendarDays,Users,History,Building2,ChevronDown,ChevronLeft,ChevronRight,ArrowRightLeft,
+  Download,Search,CheckCheck,X,ArrowRight,Clock3,CalendarCheck,MoveRight,LoaderCircle,Check,ChevronsUp};
 const decorate=()=>createIcons({icons});
 const glyph=name=>'<i data-lucide="'+name+'"></i>';
 const tabs={sheet:'Табель рабочего времени',staff:'Сотрудники',history:'История переводов'};
@@ -16,7 +16,12 @@ const days=()=>daysOf(month);
 const inMonth=event=>event.date.startsWith(month);
 const visibleDays=()=>part===0?days():part===1?days().slice(0,15):days().slice(15);
 const summary=person=>totals(days().map(date=>mark(person,date)));
-const avatar=person=>'<b class="avatar tone'+person.id%5+'">'+person.initials+'</b>';
+// Centers of the portraits on the generated 6 × 7 contact sheet.
+function avatar(person) {
+  const x = [51,151,248,345,444,542][person.id%6];
+  const y = [49,153,257,361,464,561,649][Math.floor(person.id/6)];
+  return `<span aria-hidden="true" class="avatar" style="background-position:${(x-40)/511*100}% ${(y-40)/610*100}%"></span>`;
+}
 const peopleLabel=person=>avatar(person)+'<span><strong>'+person.name+'</strong><small>'+person.full+'</small></span>';
 const option=(value,label)=>'<option value="'+value+'">'+label+'</option>';
 function notify(message) {
@@ -33,29 +38,65 @@ function reportSave(saved) {
     notify('Хранилище браузера недоступно. Изменения действуют до закрытия страницы.');
   }
 }
+let unit='hours';
+let daily=[];
+function renderChart() {
+  const values=daily.map(day=>day[unit]);
+  const max=Math.max(1,...values);
+  const title=(unit==='hours'?'Часы':'Смены')+' за '+monthName(month).toLowerCase();
+  $('chart-title').textContent=title;
+  updateNumber($('chart-value'),Math.round(values.reduce((sum,n)=>sum+n,0)*100)/100);
+  const dates=days();
+  $('bars').setAttribute('aria-label',title+' по дням');
+  $('bars').innerHTML=values.map((value,i)=>{
+    const day=new Date(dates[i]+'T12:00').getDay();
+    return `<span class="${day===0||day===6?'rest':''}" data-index="${i}" style="--height:${value/max*100}%"></span>`;
+  }).join('');
+  $('ticks').innerHTML=[1,Math.ceil(values.length/2),values.length].map(n=>'<span>'+pad(n)+'</span>').join('');
+  $('reading').hidden=true;
+  renderTotals();
+  for(const button of $('units').children) button.setAttribute('aria-pressed',String(button.dataset.unit===unit));
+}
+$('units').onclick=event=>{
+  if(!event.target.dataset.unit) return;
+  unit=event.target.dataset.unit;
+  renderChart();
+};
+$('bars').onpointerover=event=>{
+  const i=Number(event.target.dataset.index);
+  if(!Number.isInteger(i)) return;
+  const reading=$('reading');
+  reading.textContent=formatDate(days()[i]).slice(0,5)+' · '+fmt(daily[i].hours)+' ч · смен '+daily[i].count;
+  reading.hidden=false;
+  const center=event.target.offsetLeft+event.target.offsetWidth/2;
+  const edge=reading.offsetWidth/2;
+  reading.style.left=Math.max(edge,Math.min(center,$('bars').clientWidth-edge))+'px';
+};
+$('bars').onpointerleave=()=>{ $('reading').hidden=true; };
+
 function metrics() {
   const people=roster();
-  const daily=days().map(date=>totals(people.map(person=>mark(person,date))));
-  const hours=daily.map(day=>day.hours);
-  const shifts=daily.map(day=>day.count);
+  daily=days().map(date=>totals(people.map(person=>mark(person,date))));
+  renderChart();
+}
+function renderTotals() {
+  const people=roster();
   const items=[
     ['users',people.length,'Сотрудники'],
-    ['clock-3',hours.reduce((a,b)=>a+b,0),'Часы',hours],
-    ['calendar-check',shifts.reduce((a,b)=>a+b,0),'Смены',shifts],
+    unit==='hours'
+      ? ['calendar-check',daily.reduce((sum,day)=>sum+day.count,0),'Смены']
+      : ['clock-3',daily.reduce((sum,day)=>sum+day.hours,0),'Часы'],
     ['arrow-right-left',people.flatMap(transfers).filter(inMonth).length,'Переводы']
   ];
-  const container=$('metrics');
-  if (!container.querySelector('.metric')) {
-    container.innerHTML=items.map(([icon,,title,series])=>
-      `<div class="metric${series?' chart':''}"><small>${glyph(icon)}${title}</small><strong></strong>${series?'<span></span>':''}</div>`
+  const container=$('totals');
+  if (container.dataset.unit!==unit) {
+    container.dataset.unit=unit;
+    container.innerHTML=items.map(([icon,,title])=>
+      `<div>${glyph(icon)}<span><small>${title}</small><strong></strong></span></div>`
     ).join('');
     decorate();
   }
-  items.forEach(([,value,title,series],i)=>{
-    const card=container.children[i];
-    updateNumber(card.querySelector('strong'),Math.round(value*100)/100);
-    if(series) card.querySelector('span').innerHTML=trend(series,title+' по дням за '+monthName(month).toLowerCase());
-  });
+  items.forEach(([,value],i)=>updateNumber(container.children[i].querySelector('strong'),Math.round(value*100)/100));
 }
 function cellClass(value) {
   return typeof value==='string' && value ? 'code c'+value : '';
@@ -125,6 +166,8 @@ function grid() {
 function render() {
   selectPanorama(site);
   $('site-name').textContent=sites[site].title;
+  $('client').textContent=sites[site].client;
+  for(const button of $('projects').children) button.setAttribute('aria-pressed',String(+button.dataset.project===site));
   $('month').textContent=monthName(month);
   $('page-title').textContent=tabs[tab];
   $('second').textContent='16–'+days().length;
@@ -254,9 +297,26 @@ $('grid').addEventListener('keydown',e=>{
 $('grid').addEventListener('animationend',e=>e.target.classList.remove('saved'));
 window.addEventListener('pagehide',()=>{if(document.activeElement?.matches('.entry')) commit(document.activeElement);});
 $('site').innerHTML=sites.map((s,i)=>option(i,s.title)).join('');
+const panoramas=document.querySelectorAll('#landscape img');
+$('projects').innerHTML=sites.map((project,i)=>
+  `<button data-project="${i}"><img alt="" src="${panoramas[i].getAttribute('src')}">${project.title}</button>`
+).join('');
+$('projects').onclick=event=>{
+  const button=event.target.closest('button');
+  if(!button) return;
+  $('site').value=button.dataset.project;
+  $('site').onchange();
+};
 $('site').onchange=()=>{site=+$('site').value;$('q').value='';render();};
 $('key').innerHTML=Object.entries(codes).map(([code,text])=>`<span><b class="c${code}">${code}</b>${text}</span>`).join('')+'<span><i class="dot"></i>Перевод</span>';
 $('q').oninput=grid;
+$('compact').onclick=()=>{
+  const collapsed=$('overview').classList.toggle('collapsed');
+  const label=collapsed?'Развернуть сводку':'Свернуть сводку';
+  $('compact').setAttribute('aria-expanded',String(!collapsed));
+  $('compact').setAttribute('aria-label',label);
+  $('compact').title=label;
+};
 $('prev').onclick=()=>shiftMonth(-1);
 $('next').onclick=()=>shiftMonth(1);
 $('transfer').onclick=()=>transfer(roster()[0].id);
@@ -300,7 +360,6 @@ $('excel').onclick=async()=>{
     notify('Ошибка выгрузки. Проверьте подключение и повторите.');
   } finally {
     button.disabled=false;
-
   }
 };
 window.addEventListener('storage',event=>{
@@ -311,4 +370,5 @@ setInterval(setLighting,60000);
 render();
 followSelection($('sections'));
 followSelection($('range'));
+followSelection($('units'));
 import('./scene.js').then(({landscape})=>landscape($('scene'))).catch(()=>$('scene').hidden=true);

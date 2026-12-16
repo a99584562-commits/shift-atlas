@@ -2,23 +2,35 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f2f6f7">
+  <meta name="theme-color" content="#1b211f">
   <title>Ярус — Табель рабочего времени</title>
   <link rel="icon" href="./brand.svg">
   <link rel="stylesheet" href="./src/style.css">
   <script type="module" src="./src/main.js"></script>
 </head>
 <body>
-<header><div class="shell top">
-  <div class="brand"><img src="./brand.svg" alt="" width="34">Ярус</div>
+<header><div class="top">
+  <div class="brand"><img src="./brand.svg" alt="" width="36">ЯРУС</div>
   <nav id="sections" aria-label="Разделы">
     <button data-tab="sheet"><i data-lucide="calendar-days"></i>Табель</button>
     <button data-tab="staff"><i data-lucide="users"></i>Сотрудники</button>
     <button data-tab="history"><i data-lucide="history"></i>Переводы</button>
   </nav>
+  <div class="projects"><h2>Объекты</h2><div id="projects"></div></div>
   <div class="account"><div><strong>Анна Власова</strong><small>Координатор</small></div><b>АВ</b></div>
 </div></header>
 <main class="shell">
+  <div class="actions">
+    <div class="page-heading">
+      <h1 id="page-title">Табель рабочего времени</h1>
+      <button id="compact" aria-controls="overview" aria-expanded="true" aria-label="Свернуть сводку" title="Свернуть сводку"><i data-lucide="chevrons-up"></i></button>
+    </div>
+    <div class="buttons">
+      <button id="transfer" class="btn"><i data-lucide="arrow-right-left"></i>Перевести</button>
+      <button id="excel" class="btn primary"><i data-lucide="download"></i>Excel на подпись</button>
+    </div>
+  </div>
+  <div class="overview" id="overview">
   <section class="banner" aria-label="Сводка по объекту">
     <div id="landscape" aria-hidden="true">
       <img class="current" src="./site.webp" alt="" fetchpriority="high">
@@ -27,18 +39,27 @@
       <canvas id="scene"></canvas>
     </div>
     <div class="hero-copy">
-      <div class="eyebrow"><i data-lucide="map-pin"></i>Объект строительства</div>
+
       <label class="site"><span id="site-name"></span><i data-lucide="chevron-down"></i><select id="site" aria-label="Объект строительства"></select></label>
-      <div id="metrics" aria-label="Итоги за месяц"><div class="placeholder"></div></div>
+      <div class="client"><i data-lucide="building-2"></i><span id="client"></span></div>
     </div>
     <div class="demo">Демо-данные</div>
   </section>
-  <div class="actions">
-    <h1 id="page-title">Табель рабочего времени</h1>
-    <div class="buttons">
-      <button id="transfer" class="btn"><i data-lucide="arrow-right-left"></i>Перевести</button>
-      <button id="excel" class="btn primary"><i data-lucide="download"></i>Excel на подпись</button>
+  <section id="metrics" aria-label="Итоги за месяц">
+    <div class="chart-head">
+      <div><small id="chart-title"></small><strong id="chart-value"></strong></div>
+      <div class="segments" id="units" aria-label="Показатель графика">
+        <button data-unit="hours" aria-pressed="true">Часы</button>
+        <button data-unit="count" aria-pressed="false">Смены</button>
+      </div>
     </div>
+    <div class="plot">
+      <div id="bars" role="img"></div>
+      <output id="reading" hidden></output>
+      <div id="ticks" aria-hidden="true"></div>
+    </div>
+    <div id="totals"></div>
+  </section>
   </div>
   <section class="panel">
     <div class="toolbar">
