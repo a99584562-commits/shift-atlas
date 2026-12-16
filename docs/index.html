@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f2f6f7">
+  <title>Ярус — Табель рабочего времени</title>
+  <link rel="icon" href="./brand.svg">
+  <script type="module" crossorigin src="./assets/index-Cf04d27y.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BtozthDr.css">
+</head>
+<body>
+<header><div class="shell top">
+  <div class="brand"><img src="./brand.svg" alt="" width="34">Ярус</div>
+  <nav aria-label="Разделы">
+    <button data-tab="sheet"><i data-lucide="calendar-days"></i>Табель</button>
+    <button data-tab="staff"><i data-lucide="users"></i>Сотрудники</button>
+    <button data-tab="history"><i data-lucide="history"></i>Переводы</button>
+  </nav>
+  <div class="account"><div><strong>Анна Власова</strong><small>Координатор</small></div><b>АВ</b></div>
+</div></header>
+<main class="shell">
+  <section class="banner" aria-label="Сводка по объекту">
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <div class="hero-copy">
+      <div class="eyebrow"><i data-lucide="map-pin"></i>Объект строительства</div>
+      <label class="site"><span id="site-name"></span><i data-lucide="chevron-down"></i><select id="site" aria-label="Объект строительства"></select></label>
+      <div id="metrics"></div>
+    </div>
+    <div class="demo">Демо-данные</div>
+  </section>
+  <div class="actions">
+    <h1 id="page-title">Табель рабочего времени</h1>
+    <div class="buttons">
+      <button id="transfer" class="btn"><i data-lucide="arrow-right-left"></i>Перевести</button>
+      <button id="excel" class="btn primary"><i data-lucide="download"></i>Excel на подпись</button>
+    </div>
+  </div>
+  <section class="panel">
+    <div class="toolbar">
+      <div class="calendar">
+        <button id="prev" aria-label="Предыдущий месяц"><i data-lucide="chevron-left"></i></button>
+        <strong id="month"></strong>
+        <button id="next" aria-label="Следующий месяц"><i data-lucide="chevron-right"></i></button>
+      </div>
+      <div id="range" class="segments"><button data-part="1">1–15</button><button data-part="2" id="second"></button><button data-part="0">Месяц</button></div>
+      <label class="search"><i data-lucide="search"></i><input id="q" type="search" placeholder="Поиск по сотрудникам" aria-label="Поиск по сотрудникам"></label>
+    </div>
+    <div id="key"></div>
+    <div id="grid" tabindex="-1"></div>
+    <div class="foot"><span id="note"></span><span id="storage"><i data-lucide="check-check"></i>Данные в этом браузере</span></div>
+  </section>
+</main>
+<dialog id="drawer" aria-labelledby="modal-title">
+  <div class="drawer-header"><h2 id="modal-title"></h2><button id="close" aria-label="Закрыть"><i data-lucide="x"></i></button></div>
+  <div id="content"></div>
+</dialog>
+<div id="toast" role="status"></div>
+</body></html>

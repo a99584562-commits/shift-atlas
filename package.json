@@ -1,0 +1,16 @@
+{
+  "name": "shift-atlas",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build --base=./ --outDir docs",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "exceljs": "4.4.0",
+    "three": "^0.180.0",
+    "lucide": "^0.544.0"
+  },
+  "devDependencies": { "vite": "^7.3.0" }
+}
