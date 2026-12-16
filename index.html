@@ -11,7 +11,7 @@
 <body>
 <header><div class="shell top">
   <div class="brand"><img src="./brand.svg" alt="" width="34">Ярус</div>
-  <nav aria-label="Разделы">
+  <nav id="sections" aria-label="Разделы">
     <button data-tab="sheet"><i data-lucide="calendar-days"></i>Табель</button>
     <button data-tab="staff"><i data-lucide="users"></i>Сотрудники</button>
     <button data-tab="history"><i data-lucide="history"></i>Переводы</button>
@@ -20,11 +20,16 @@
 </div></header>
 <main class="shell">
   <section class="banner" aria-label="Сводка по объекту">
-    <canvas id="scene" aria-hidden="true"></canvas>
+    <div id="landscape" aria-hidden="true">
+      <img class="current" src="./site.webp" alt="" fetchpriority="high">
+      <img src="./horizon.webp" alt="">
+      <img src="./beacon.webp" alt="">
+      <canvas id="scene"></canvas>
+    </div>
     <div class="hero-copy">
       <div class="eyebrow"><i data-lucide="map-pin"></i>Объект строительства</div>
       <label class="site"><span id="site-name"></span><i data-lucide="chevron-down"></i><select id="site" aria-label="Объект строительства"></select></label>
-      <div id="metrics"></div>
+      <div id="metrics" aria-label="Итоги за месяц"><div class="placeholder"></div></div>
     </div>
     <div class="demo">Демо-данные</div>
   </section>
@@ -46,7 +51,9 @@
       <label class="search"><i data-lucide="search"></i><input id="q" type="search" placeholder="Поиск по сотрудникам" aria-label="Поиск по сотрудникам"></label>
     </div>
     <div id="key"></div>
-    <div id="grid" tabindex="-1"></div>
+    <div id="grid" tabindex="-1"><div class="loading" role="status" aria-label="Загрузка табеля">
+      <div class="placeholder"></div><div class="placeholder"></div><div class="placeholder"></div><div class="placeholder"></div>
+    </div></div>
     <div class="foot"><span id="note"></span><span id="storage"><i data-lucide="check-check"></i>Данные в этом браузере</span></div>
   </section>
 </main>

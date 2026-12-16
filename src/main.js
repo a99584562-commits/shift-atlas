@@ -1,10 +1,11 @@
+import {setLighting,selectPanorama,followSelection,trend,updateNumber,trackGrid} from './motion.js';
 import {createIcons, CalendarDays, Users, History, MapPin, ChevronDown, ChevronLeft, ChevronRight,
-  ArrowRightLeft, Download, Search, CheckCheck, X, ArrowRight, Clock3, CalendarCheck, MoveRight} from 'lucide';
+  ArrowRightLeft, Download, Search, CheckCheck, X, ArrowRight, Clock3, CalendarCheck, MoveRight, LoaderCircle, Check} from 'lucide';
 import {sites,roles,fields,staff,codes,monthName,daysOf,formatDate,fmt,pad,transfers,roleAt,sameRole,mark,parseMark,totals,write,key} from './model.js';
 
 const $=id=>document.getElementById(id);
 const icons={CalendarDays,Users,History,MapPin,ChevronDown,ChevronLeft,ChevronRight,ArrowRightLeft,
-  Download,Search,CheckCheck,X,ArrowRight,Clock3,CalendarCheck,MoveRight};
+  Download,Search,CheckCheck,X,ArrowRight,Clock3,CalendarCheck,MoveRight,LoaderCircle,Check};
 const decorate=()=>createIcons({icons});
 const glyph=name=>'<i data-lucide="'+name+'"></i>';
 const tabs={sheet:'Табель рабочего времени',staff:'Сотрудники',history:'История переводов'};
@@ -34,15 +35,27 @@ function reportSave(saved) {
 }
 function metrics() {
   const people=roster();
-  const sums=people.map(summary);
+  const daily=days().map(date=>totals(people.map(person=>mark(person,date))));
+  const hours=daily.map(day=>day.hours);
+  const shifts=daily.map(day=>day.count);
   const items=[
     ['users',people.length,'Сотрудники'],
-    ['clock-3',sums.reduce((a,b)=>a+b.hours,0),'Часы'],
-    ['calendar-check',sums.reduce((a,b)=>a+b.count,0),'Смены'],
+    ['clock-3',hours.reduce((a,b)=>a+b,0),'Часы',hours],
+    ['calendar-check',shifts.reduce((a,b)=>a+b,0),'Смены',shifts],
     ['arrow-right-left',people.flatMap(transfers).filter(inMonth).length,'Переводы']
   ];
-  $('metrics').innerHTML=items.map(([icon,value,title])=>`<div><strong>${fmt(Math.round(value*100)/100)}</strong><small>${glyph(icon)}${title}</small></div>`).join('');
-  decorate();
+  const container=$('metrics');
+  if (!container.querySelector('.metric')) {
+    container.innerHTML=items.map(([icon,,title,series])=>
+      `<div class="metric${series?' chart':''}"><small>${glyph(icon)}${title}</small><strong></strong>${series?'<span></span>':''}</div>`
+    ).join('');
+    decorate();
+  }
+  items.forEach(([,value,title,series],i)=>{
+    const card=container.children[i];
+    updateNumber(card.querySelector('strong'),Math.round(value*100)/100);
+    if(series) card.querySelector('span').innerHTML=trend(series,title+' по дням за '+monthName(month).toLowerCase());
+  });
 }
 function cellClass(value) {
   return typeof value==='string' && value ? 'code c'+value : '';
@@ -56,9 +69,10 @@ function employee(person,last) {
 function timesheet(people) {
   const dates=visibleDays();
   const weekdays=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
+  const weekStart=date=>date!==dates[0] && new Date(date+'T12:00').getDay()===1 ? 'week-start' : '';
   const dayHeaders=dates.map(date=>{
     const d=new Date(date+'T12:00').getDay();
-    return `<th class="${d===6||d===0?'weekend':''}"><small>${weekdays[d]}</small>${date.slice(-2)}</th>`;
+    return `<th data-column class="${weekStart(date)} ${d===6||d===0?'weekend':''}"><small>${weekdays[d]}</small>${date.slice(-2)}</th>`;
   }).join('');
   const lines=people.map(person=>{
     const events=transfers(person);
@@ -68,7 +82,7 @@ function timesheet(people) {
       const event=events.find(move=>move.date===date);
       const role=roleAt(person,date,events);
       const title=formatDate(date)+' · '+role.report+(event?' · Перевод':'');
-      return `<td class="${event?'moved':''}" title="${title}"><input type="text" class="entry ${cellClass(value)}" value="${typeof value==='number'?fmt(value):value}" placeholder="–" data-id="${person.id}" data-date="${date}" aria-label="${person.name}, ${title}" autocomplete="off" spellcheck="false"></td>`;
+      return `<td data-column class="${weekStart(date)} ${event?'moved':''}" title="${title}"><input type="text" class="entry ${cellClass(value)}" value="${typeof value==='number'?fmt(value):value}" placeholder="–" data-id="${person.id}" data-date="${date}" aria-label="${person.name}, ${title}" autocomplete="off" spellcheck="false"></td>`;
     }).join('');
     return `<tr><th scope="row">${employee(person,dates.at(-1))}</th>${cells}<td class="hours" data-hours="${person.id}">${fmt(sum.hours)}</td><td data-count="${person.id}">${sum.count}</td></tr>`;
   }).join('');
@@ -84,29 +98,32 @@ function directory(people) {
 }
 function changeLine(person,event,prior,showName) {
   const changes=Object.entries(fields).filter(([field])=>prior[field]!==event[field]);
-  return `<article class="change"><time>${formatDate(event.date)}</time>
+  return `<article class="change"><time datetime="${event.date}">${formatDate(event.date)}</time>
     ${showName?`<button class="person" data-person="${person.id}">${avatar(person)}<strong>${person.name}</strong></button>`:''}
-    <div>${changes.map(([field,label])=>`<div><small>${label}</small><span>${prior[field]} ${glyph('move-right')} <b>${event[field]}</b></span></div>`).join('')}</div></article>`;
+    <div>${changes.map(([field,label])=>`<div><small>${label}</small><span><span class="before">${prior[field]}</span> ${glyph('move-right')} <b>${event[field]}</b></span></div>`).join('')}</div></article>`;
 }
 function history(people,all=false) {
   const rows=people.flatMap(person=>{
     const events=transfers(person);
     return events.map((event,i)=>({event,person,prior:events[i-1]??person.initial}));
   }).filter(({event})=>all||inMonth(event)).sort((a,b)=>b.event.date.localeCompare(a.event.date));
-  return rows.map(({event,person,prior})=>changeLine(person,event,prior,!all)).join('') ||
+  return rows.length ? '<div class="timeline">'+rows.map(({event,person,prior})=>changeLine(person,event,prior,!all)).join('')+'</div>' :
     '<p class="empty">'+(all?'У сотрудника пока нет переводов.':'За этот месяц переводов нет.')+'</p>';
 }
+const resetGrid=trackGrid($('grid'));
 function grid() {
+  resetGrid();
   const query=$('q').value.trim().toLowerCase().replaceAll('ё','е');
   const people=roster().filter(p=>[p.full,p.name].some(name=>name.toLowerCase().replaceAll('ё','е').includes(query)));
   const display={sheet:timesheet,staff:directory,history};
   $('grid').innerHTML=people.length?display[tab](people):'<p class="empty">Сотрудники не найдены. <button class="link" id="clear">Сбросить поиск</button></p>';
-  $('grid').scrollLeft=0;
+  $('grid').scrollTo(0,0);
   $('note').textContent=tab==='sheet'?'Часы или код в ячейке. Tab — дальше, Esc — отмена.':
     tab==='staff'?'Должности на '+formatDate(days().at(-1)):'В карточке сотрудника доступна история за все месяцы.';
   decorate();
 }
 function render() {
+  selectPanorama(site);
   $('site-name').textContent=sites[site].title;
   $('month').textContent=monthName(month);
   $('page-title').textContent=tabs[tab];
@@ -255,26 +272,43 @@ document.addEventListener('click',e=>{
   if(data.move) transfer(+data.move);
   if(button.id==='clear'){$('q').value='';grid();$('q').focus();}
 });
+let exportTimer;
+function resetExport(){
+  $('excel').dataset.state='';
+  $('excel').innerHTML=glyph('download')+'Excel на подпись';
+  decorate();
+}
 $('excel').onclick=async()=>{
   const button=$('excel');
   const snapshot=[sites[site],roster(),month,days()];
+  clearTimeout(exportTimer);
   button.disabled=true;
-  button.textContent='Готовим Excel…';
+  button.dataset.state='working';
+  button.innerHTML=glyph('loader-circle')+'Готовим Excel…';
+  decorate();
   try {
     const {downloadSheet}=await import('./export.js');
     await downloadSheet(...snapshot);
+    button.dataset.state='done';
+    button.innerHTML=glyph('check')+'Excel готов';
+    decorate();
+    exportTimer=setTimeout(resetExport,2200);
     notify('Табель за весь месяц готов к подписанию');
   } catch(error) {
+    resetExport();
     console.error(error);
     notify('Ошибка выгрузки. Проверьте подключение и повторите.');
   } finally {
     button.disabled=false;
-    button.innerHTML=glyph('download')+'Excel на подпись';
-    decorate();
+
   }
 };
 window.addEventListener('storage',event=>{
   if(event.key?.startsWith(key) && !document.activeElement?.matches('.entry') && !$('drawer').open) render();
 });
+setLighting();
+setInterval(setLighting,60000);
 render();
+followSelection($('sections'));
+followSelection($('range'));
 import('./scene.js').then(({landscape})=>landscape($('scene'))).catch(()=>$('scene').hidden=true);
